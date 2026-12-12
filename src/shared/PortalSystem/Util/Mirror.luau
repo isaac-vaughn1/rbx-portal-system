@@ -72,15 +72,14 @@ local function mirrorCFrameForCamera(cf: CFrame, planeA: CFrame, planeB: CFrame)
 	return planeB * Y_SPIN * localPos
 end
 
--- Mirror a CFrame for teleporting a body through a portal. Differs from the
--- camera mirror: position's local X is negated (so the body emerges on the
--- mirrored side of the rect), and the Y_SPIN is applied AFTER the local
--- transform so the body faces outward through the partner.
+-- Mirror a CFrame for teleporting a body through a portal. Must be the exact
+-- same transform as the camera mirror: the Y_SPIN has to be applied in portal
+-- space (before the local offset) so BOTH local X and local Z are negated.
+-- A body that just crossed A's plane (local Z > 0, i.e. inside the part) then
+-- emerges in front of B (local Z < 0), facing outward, and stays consistent
+-- with the camera.
 local function mirrorCFrameForTeleport(cf: CFrame, planeA: CFrame, planeB: CFrame): CFrame
-	local localPos = planeA:ToObjectSpace(cf)
-	local px, py, pz, r00, r01, r02, r10, r11, r12, r20, r21, r22 = localPos:GetComponents()
-	local flipped = CFrame.new(-px, py, pz, r00, r01, r02, r10, r11, r12, r20, r21, r22)
-	return planeB * flipped * Y_SPIN
+	return mirrorCFrameForCamera(cf, planeA, planeB)
 end
 
 return {

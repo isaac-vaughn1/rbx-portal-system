@@ -315,7 +315,7 @@ function Portal:update(camCFrame: CFrame, focusCFrame: CFrame): UpdateResult
 
 	self:markInside("A", insideA)
 	self:markInside("B", insideB)
-	self:syncCharacters()
+	self:syncCharacters(surfaceA, surfaceB)
 
 	-- Render
 	local camThroughA = mirrorCFrameForCamera(workingCam, surfaceA, surfaceB)
@@ -406,17 +406,20 @@ function Portal:markInside(side: PortalSide, isInside: boolean)
 	end
 end
 
-function Portal:syncCharacters()
+-- Window A displays the world around portal B (and vice versa), so a character
+-- clone shown in window A must be mirrored A -> B. That makes someone who is
+-- halfway through a portal visibly emerge from the partner portal.
+function Portal:syncCharacters(surfaceA: CFrame, surfaceB: CFrame)
 	for _, entry in self.characterLookups do
-		self:syncLookup(entry.a)
-		self:syncLookup(entry.b)
+		self:syncLookup(entry.a, surfaceA, surfaceB)
+		self:syncLookup(entry.b, surfaceB, surfaceA)
 	end
 end
 
-function Portal:syncLookup(lookup: {[Instance]: Instance})
+function Portal:syncLookup(lookup: {[Instance]: Instance}, from: CFrame, to: CFrame)
 	for real, fake in lookup do
 		if real:IsA("BasePart") and fake:IsA("BasePart") then
-			fake.CFrame = real.CFrame
+			fake.CFrame = mirrorCFrameForCamera(real.CFrame, from, to)
 			fake.LocalTransparencyModifier = real.LocalTransparencyModifier
 		end
 	end
